@@ -229,3 +229,28 @@ export interface BulkEditResult { atualizadas: number; ignoradas: number; movime
 /** Campo exportável (`GET .../exportacao/campos`). */
 export interface ExportField { id: string; label: string; grupo: string; }
 export interface ExportFieldsResponse { campos: ExportField[]; }
+/** Ligação do projeto com uma pasta do Google Drive (`GET .../google-drive`). */
+export interface DriveIntegrationStatus {
+  disponivel: boolean;
+  contaServico: string | null;
+  intervaloMinutos: number;
+  integracao: {
+    pastaId: string;
+    pastaNome: string;
+    pastaUrl: string;
+    sincronizando: boolean;
+    ultimaSincronizacaoEm: string | null;
+    ultimoErro: string | null;
+    resumo: { obras: number; arquivosImportados: number; ignorados: number; erros: number };
+  } | null;
+}
+/** Arquivo ou pasta do Drive que não entrou no sistema (`GET .../google-drive/pendencias`). */
+export interface DrivePendingItem {
+  id: string;
+  tipo: "pasta" | "arquivo";
+  caminho: string;
+  /** AVISO: a obra entrou, mas algo ficou de fora (ex.: artista não encontrado). */
+  status: "IGNORADO" | "ERRO" | "AVISO";
+  mensagem: string | null;
+  atualizadoEm: string;
+}

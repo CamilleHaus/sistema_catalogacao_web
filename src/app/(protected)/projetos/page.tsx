@@ -45,7 +45,7 @@ export default function ProjectsPage() {
                   </span>
                 </div>
                 <h2 className="mt-2 text-xl font-bold">{project.nome}</h2>
-                <div className="mt-5 flex flex-wrap gap-2"><Link href={`/projetos/${project.id}/obras`} className="inline-flex rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-800">Ver obras</Link><Link href={`/projetos/${project.id}/localizacoes`} className="inline-flex rounded-lg border border-ink-300 px-3 py-2 text-sm font-semibold hover:bg-ink-50">Localizações</Link></div>
+                <div className="mt-5 flex flex-wrap gap-2"><Link href={`/projetos/${project.id}/obras`} className="inline-flex rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-800">Ver obras</Link><Link href={`/projetos/${project.id}/localizacoes`} className="inline-flex rounded-lg border border-ink-300 px-3 py-2 text-sm font-semibold hover:bg-ink-50">Localizações</Link><Link href={`/projetos/${project.id}/google-drive`} className="inline-flex rounded-lg border border-ink-300 px-3 py-2 text-sm font-semibold hover:bg-ink-50">Google Drive</Link></div>
               </article>
             ))
           )}

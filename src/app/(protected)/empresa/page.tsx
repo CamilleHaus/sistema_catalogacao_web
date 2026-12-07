@@ -137,6 +137,7 @@ export default function CompanyAdminPage() {
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
                   <Link href={`/projetos/${project.id}/localizacoes`} className="inline-flex rounded-lg border border-ink-300 px-3 py-2 text-sm font-semibold hover:bg-ink-50">Localizações</Link>
+                  <Link href={`/projetos/${project.id}/google-drive`} className="inline-flex rounded-lg border border-ink-300 px-3 py-2 text-sm font-semibold hover:bg-ink-50">Google Drive</Link>
                   <Link href={`/projetos/${project.id}/obras`} className="inline-flex rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-800">Ver obras</Link>
                 </div>
               </article>
