@@ -11,7 +11,7 @@ import { apiFetch } from "@/lib/api-client";
 import { notifySuccess } from "@/lib/toast";
 import { errorMessage } from "@/lib/work";
 import { useAuthStore } from "@/stores/auth-store";
-import type { DriveIntegrationStatus, DrivePendingItem, Project } from "@/types/domain";
+import type { DriveIntegrationStatus, DrivePendingItem, DriveSyncProgress, Project } from "@/types/domain";
 
 /** Enquanto a sincronização roda, a página consulta o andamento neste intervalo. */
 const POLL_MS = 3000;
@@ -170,6 +170,7 @@ export default function GoogleDrivePage() {
                 </>
               }
             />
+            {running && <SyncProgressMeter progress={integration.progresso} />}
             {integration.ultimoErro && (
               <div className="mt-4">
                 <PageMessage message={integration.ultimoErro} />
@@ -199,7 +200,7 @@ export default function GoogleDrivePage() {
                 No Google Drive, compartilhe a pasta com <strong className="break-all">{status.contaServico}</strong> como <strong>Leitor</strong>.
               </li>
               <li>
-                Ligue a pasta que reúne as pastas das obras (ex.: <code>_PASTAS</code>). Cada obra é uma subpasta no padrão <code>NÚMERO_CLIENTE_ARTISTA</code>, como <code>001_MM_PALATNIK</code>. Se a obra não existir, ela é criada; o artista é ligado se já estiver cadastrado.
+                Ligue a pasta do cliente (ex.: <code>MM_MARCOS E MARCIA</code>): se ela tiver uma subpasta <code>_PASTAS</code>, as obras são lidas de lá. Também dá para ligar direto a pasta que reúne as obras. Cada obra é uma subpasta no padrão <code>NÚMERO_CLIENTE_ARTISTA</code>, como <code>001_MM_PALATNIK</code>. Se a obra não existir, ela é criada; o artista é ligado se já estiver cadastrado.
               </li>
               <li>
                 Os arquivos seguem o sufixo do nome: <code>_F</code> frente (foto principal), <code>_V</code> verso, <code>_ETQ</code> etiqueta, <code>_ASS</code> assinatura, <code>_CA</code> certificado. Os demais documentos viram anexos.
@@ -256,6 +257,44 @@ function SyncLine({ integration, interval }: { integration: NonNullable<DriveInt
     ? new Date(integration.ultimaSincronizacaoEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
     : null;
   return <>{last ? `Última sincronização em ${last}` : "Ainda não sincronizada"}. Verificada a cada {interval} min.</>;
+}
+
+/** Barra do andamento: obras inteiras feitas mais a fração da obra atual. */
+function SyncProgressMeter({ progress }: { progress: DriveSyncProgress | null }) {
+  if (!progress || progress.obrasTotal === 0)
+    return <p className="mt-4 text-sm text-muted-foreground">Lendo as pastas do Drive...</p>;
+  const { obrasTotal, obrasFeitas, obraAtual, arquivosTotal, arquivosFeitos } = progress;
+  const currentShare = arquivosTotal > 0 ? arquivosFeitos / arquivosTotal : 0;
+  const done = obrasFeitas >= obrasTotal;
+  const percent = Math.min(100, Math.round(((obrasFeitas + (done ? 0 : currentShare)) / obrasTotal) * 100));
+  return (
+    <div className="mt-5">
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="min-w-0 truncate text-ink-700">
+          {done ? (
+            "Finalizando..."
+          ) : (
+            <>
+              Obra {Math.min(obrasFeitas + 1, obrasTotal)} de {obrasTotal}
+              {obraAtual && <> · <strong className="font-medium">{obraAtual}</strong></>}
+              {arquivosTotal > 0 && <> · arquivo {arquivosFeitos} de {arquivosTotal}</>}
+            </>
+          )}
+        </span>
+        <span className="shrink-0 font-semibold tabular-nums text-foreground">{percent}%</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label="Andamento da sincronização"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        className="mt-2 h-2 overflow-hidden rounded-full bg-surface-muted"
+      >
+        <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${percent}%` }} />
+      </div>
+    </div>
+  );
 }
 
 function Stat({ label, value }: { label: string; value: number }) {

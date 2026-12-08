@@ -229,6 +229,14 @@ export interface BulkEditResult { atualizadas: number; ignoradas: number; movime
 /** Campo exportável (`GET .../exportacao/campos`). */
 export interface ExportField { id: string; label: string; grupo: string; }
 export interface ExportFieldsResponse { campos: ExportField[]; }
+/** Andamento da sincronização do Drive em curso: obras e arquivos feitos e totais. */
+export interface DriveSyncProgress {
+  obrasTotal: number;
+  obrasFeitas: number;
+  obraAtual: string | null;
+  arquivosTotal: number;
+  arquivosFeitos: number;
+}
 /** Ligação do projeto com uma pasta do Google Drive (`GET .../google-drive`). */
 export interface DriveIntegrationStatus {
   disponivel: boolean;
@@ -239,6 +247,8 @@ export interface DriveIntegrationStatus {
     pastaNome: string;
     pastaUrl: string;
     sincronizando: boolean;
+    /** Andamento da sincronização em curso; null quando não há nenhuma. */
+    progresso: DriveSyncProgress | null;
     ultimaSincronizacaoEm: string | null;
     ultimoErro: string | null;
     resumo: { obras: number; arquivosImportados: number; ignorados: number; erros: number };
