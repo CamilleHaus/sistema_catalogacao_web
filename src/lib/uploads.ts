@@ -1,7 +1,7 @@
 import { uploadProjectFile } from "@/lib/api-client";
 
 /** Espelha STORAGE_MAX_FILE_SIZE_MB da API. */
-export const MAX_UPLOAD_MB = 10;
+export const MAX_UPLOAD_MB = 100;
 
 const IMAGE = [
   "image/jpeg",
