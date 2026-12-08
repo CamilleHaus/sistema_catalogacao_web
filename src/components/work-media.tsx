@@ -15,7 +15,7 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Badge,
   Button,
@@ -23,6 +23,7 @@ import {
   IconButton,
   Input,
   Modal,
+  Pagination,
   RecordCard,
   RecordSection,
   Select,
@@ -73,6 +74,9 @@ const TYPE_ICON: Record<AttachmentType, LucideIcon> = {
   OUTRO: Paperclip,
 };
 
+/** Imagens por página da galeria: fecha as grades de 2, 3, 4 e 6 colunas. */
+const PAGE_SIZE = 24;
+
 const IMAGE_FORM_ID = "editar-imagem-obra";
 const ATTACHMENT_FORM_ID = "editar-anexo-obra";
 
@@ -111,20 +115,35 @@ export function WorkMedia({
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState("imagens");
   const [editing, setEditing] = useState<Editing>(null);
+  const [page, setPage] = useState(1);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   // Cadeia de promise em vez de async/await: o lint de hooks trata uma função
   // async chamada no efeito como setState síncrono.
   const load = useCallback(
     () =>
       Promise.all([
-        apiFetch<WorkGallery>(`${base}/galeria`),
+        apiFetch<WorkGallery>(
+          `${base}/galeria?pagina=${page}&limite=${PAGE_SIZE}`,
+        ),
         apiFetch<WorkAttachment[]>(`${base}/anexos`),
       ]).then(([galleryData, attachmentData]) => {
+        const { totalPaginas } = galleryData.paginacao;
+        // Página que deixou de existir (ex.: excluiu a última imagem dela).
+        if (page > Math.max(totalPaginas, 1)) {
+          setPage(Math.max(totalPaginas, 1));
+          return;
+        }
         setGallery(galleryData);
         setAttachments([...attachmentData].sort(byCreatedAsc));
       }),
-    [base],
+    [base, page],
   );
+
+  function changePage(next: number) {
+    setPage(next);
+    gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   useEffect(() => {
     let active = true;
@@ -136,24 +155,26 @@ export function WorkMedia({
     };
   }, [load, onError]);
 
+  // A API já manda a página pronta e em ordem: assinaturas e depois imagens.
   const items = useMemo<GalleryItem[]>(
-    () =>
-      [
-        ...(gallery?.imagens.map((item) => ({
-          ...item,
-          origem: "OBRA" as const,
-        })) ?? []),
-        ...(gallery?.assinaturas.map((item) => ({
-          ...item,
-          creditos: null,
-          observacoes: `Local: ${item.localAssinatura.nome}`,
-          principal: false,
-          atualizadoEm: item.criadoEm,
-          origem: "ASSINATURA" as const,
-        })) ?? []),
-      ].sort(byCreatedAsc),
+    () => [
+      ...(gallery?.assinaturas.map((item) => ({
+        ...item,
+        creditos: null,
+        observacoes: `Local: ${item.localAssinatura.nome}`,
+        principal: false,
+        atualizadoEm: item.criadoEm,
+        origem: "ASSINATURA" as const,
+      })) ?? []),
+      ...(gallery?.imagens.map((item) => ({
+        ...item,
+        origem: "OBRA" as const,
+      })) ?? []),
+    ],
     [gallery],
   );
+  // Total da obra (assinaturas + imagens), não só da página.
+  const imageCount = gallery?.paginacao.total ?? 0;
 
   async function action(run: () => Promise<unknown>, refreshWork = false) {
     setBusy(true);
@@ -200,7 +221,7 @@ export function WorkMedia({
       id: "imagens",
       label: "Imagens",
       icon: Images,
-      count: items.length,
+      count: imageCount,
       content: (
         <RecordSection
           title="Imagens da obra"
@@ -208,10 +229,13 @@ export function WorkMedia({
           addLabel="Adicionar imagem"
           canAdd={canEdit}
           onAdd={() => setEditing({ kind: "imagem", id: null })}
-          isEmpty={items.length === 0}
+          isEmpty={imageCount === 0}
           emptyText="Nenhuma imagem cadastrada nesta obra."
         >
-          <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+          <div
+            ref={gridRef}
+            className="grid scroll-mt-24 gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
+          >
             {items.map((item) => (
               <ImageCard
                 key={`${item.origem}-${item.id}`}
@@ -232,6 +256,13 @@ export function WorkMedia({
               />
             ))}
           </div>
+          <Pagination
+            page={page}
+            totalPages={gallery?.paginacao.totalPaginas ?? 0}
+            onChange={changePage}
+            disabled={busy}
+            className="mt-6"
+          />
         </RecordSection>
       ),
     },
@@ -338,7 +369,13 @@ export function WorkMedia({
                       body: JSON.stringify(body),
                     });
               }, Boolean(editingImage?.principal));
-              if (ok) setEditing(null);
+              if (!ok) return;
+              setEditing(null);
+              // A imagem nova é a mais recente: fica na última página.
+              if (!editingImage)
+                setPage(
+                  Math.ceil(((gallery?.paginacao.total ?? 0) + 1) / PAGE_SIZE),
+                );
             }}
           >
             <FileField
@@ -458,7 +495,8 @@ function ImageCard({
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
-      <div className="relative">
+      {/* Margem branca em volta da foto; os botões ficam sobre a foto. */}
+      <div className="relative m-2 overflow-hidden rounded-lg">
         <a
           href={item.imagemUrl}
           target="_blank"
@@ -511,13 +549,24 @@ function ImageCard({
             </IconButton>
           </div>
         )}
+
+        {editable && !item.principal && (
+          <IconButton
+            aria-label="Tornar imagem principal"
+            title="Tornar principal"
+            size="sm"
+            variant="secondary"
+            disabled={busy}
+            onClick={onMakePrimary}
+            className="absolute right-2 bottom-2 bg-surface shadow-sm"
+          >
+            <Star className="size-4" />
+          </IconButton>
+        )}
       </div>
 
-      {(item.origem === "ASSINATURA" ||
-        item.creditos ||
-        item.observacoes ||
-        (editable && !item.principal)) && (
-        <div className="flex flex-1 flex-col gap-2 p-3">
+      {(item.origem === "ASSINATURA" || item.creditos || item.observacoes) && (
+        <div className="flex flex-1 flex-col gap-2 px-3 pt-1 pb-3">
           {item.origem === "ASSINATURA" && (
             <Badge tone="neutral" className="self-start">
               Assinatura
@@ -529,19 +578,6 @@ function ImageCard({
           )}
           {item.observacoes && (
             <p className="text-xs text-muted-foreground">{item.observacoes}</p>
-          )}
-
-          {editable && !item.principal && (
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={busy}
-              icon={<Star className="size-4" />}
-              onClick={onMakePrimary}
-              className="mt-auto self-start"
-            >
-              Tornar principal
-            </Button>
           )}
         </div>
       )}

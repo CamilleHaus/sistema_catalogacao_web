@@ -143,7 +143,15 @@ export interface GallerySignature {
   id: string; imagemUrl: string; criadoEm: string;
   localAssinatura: SignatureLocation;
 }
-export interface WorkGallery { imagens: WorkImage[]; assinaturas: GallerySignature[]; }
+/**
+ * `GET .../galeria?pagina=&limite=`: uma página da lista assinaturas + imagens
+ * (nessa ordem); `paginacao.total` conta as duas.
+ */
+export interface WorkGallery {
+  imagens: WorkImage[];
+  assinaturas: GallerySignature[];
+  paginacao: Paginated<WorkImage>["paginacao"];
+}
 export type AttachmentType = "IMAGEM" | "PDF" | "DOCUMENTO" | "PLANILHA" | "APRESENTACAO" | "AUDIO" | "VIDEO" | "OUTRO";
 export interface WorkAttachment {
   id: string; arquivoUrl: string; tipo: AttachmentType; observacoes: string | null;

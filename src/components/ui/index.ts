@@ -34,6 +34,7 @@ export { ListRow, RowList } from "./list-row";
 export { Modal } from "./modal";
 export { MultiSelect } from "./multi-select";
 export { PageHeader, SectionHeader } from "./page-header";
+export { Pagination } from "./pagination";
 export { RecordCard } from "./record-card";
 export { RecordSection } from "./record-section";
 export { Skeleton, SkeletonCard } from "./skeleton";
