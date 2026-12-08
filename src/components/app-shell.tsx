@@ -54,11 +54,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-[100rem] items-center justify-between gap-6 px-5 py-3 sm:px-8 lg:px-12">
           <Link
             href={homeForRole(user.papel)}
-            className="-my-3 flex shrink-0 self-stretch"
+            className="-my-3 flex shrink-0"
           >
-            {/* Só o símbolo, recortado na altura do M: o -my-3 + self-stretch
-                fazem o M ir de borda a borda do header; os blocos que passam
-                acima e abaixo dele ficam de fora do recorte. O translate puxa
+            {/* Só o símbolo, recortado na altura do M: com altura fixa (h-16,
+                a altura do header) e o -my-3 anulando o padding, o M vai de
+                borda a borda do header. A altura precisa ser fixa: com h-full a
+                imagem (144 px) é que ditava a altura do header. O translate puxa
                 os blocos à esquerda do M (~19,5% da largura) para a margem,
                 alinhando a haste do M com o título da página. */}
             <Image
@@ -67,7 +68,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               width={323}
               height={144}
               priority
-              className="h-full w-auto -translate-x-[19.5%]"
+              className="h-16 w-auto -translate-x-[19.5%]"
             />
           </Link>
 
